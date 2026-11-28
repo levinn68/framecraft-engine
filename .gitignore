@@ -1,0 +1,11 @@
+node_modules/
+projects/
+films/
+.venv/
+*.mp4
+*.mov
+*.webm
+*.wav
+.DS_Store
+Thumbs.db
+*.log
