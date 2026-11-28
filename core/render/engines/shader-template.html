@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>FRAMECRAFT — GLSL Shader Starter</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="stage" width="1920" height="1080"></canvas>
+<script type="module">
+import { ShaderQuad, GLSL_COMMON_SNIPPETS } from '../../runtime/shader-fx.js';
+const canvas = document.getElementById('stage');
+const frag = `#version 300 es\nprecision highp float;\nuniform vec2 u_resolution; uniform float u_time; out vec4 fragColor;\n${GLSL_COMMON_SNIPPETS}\nvoid main(){vec2 uv=(gl_FragCoord.xy-0.5*u_resolution.xy)/u_resolution.y;float n=fcFbm(uv*3.0+vec2(u_time*0.35,-u_time*0.2));vec3 col=vec3(fcFbm(uv*3.0+n*1.4+vec2(0.02,0.0))*0.45,fcFbm(uv*3.0+n*1.4)*0.72,fcFbm(uv*3.0+n*1.4-vec2(0.02,0.0))*1.15)*smoothstep(1.35,0.15,length(uv));fragColor=vec4(col,1.0);}`;
+const quad = new ShaderQuad(canvas, frag);
+window.FRAMECRAFT = { VERSION: '2.0.0', DUR: 12.0, FPS: 60, WIDTH: 1920, HEIGHT: 1080, READY: true, EV: [], TEXTS: [], render(t) { quad.render({ t, progress: t / 12.0, beat: (t * 120) / 60 }); } };
+window.FRAMECRAFT.render(0);
+</script></body></html>

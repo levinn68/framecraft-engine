@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>FRAMECRAFT — GSAP + SVG Starter</title>
+<style>html,body{margin:0;padding:0;background:#0B0D12;width:1920px;height:1080px;overflow:hidden}svg{width:1920px;height:1080px;display:block}</style>
+<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js"></script></head><body>
+<svg viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"><rect width="1920" height="1080" fill="#0B0D12" />
+<line id="accent-line" x1="160" y1="540" x2="1760" y2="540" stroke="#38BDF8" stroke-width="4" stroke-dasharray="1600" stroke-dashoffset="1600" />
+<text id="hero-title" x="160" y="490" fill="#F8FAFC" font-family="Inter, sans-serif" font-size="112" font-weight="700" opacity="0">FRAMECRAFT</text></svg>
+<script>const master=gsap.timeline({paused:true});master.to('#accent-line',{strokeDashoffset:0,duration:1.2,ease:'power4.inOut'},0.2).fromTo('#hero-title',{y:40,opacity:0},{y:0,opacity:1,duration:0.9,ease:'power3.out'},0.6);window.FRAMECRAFT={VERSION:'2.0.0',DUR:8.0,FPS:60,WIDTH:1920,HEIGHT:1080,READY:true,EV:[{t:0.2,type:'sfx',sfx:'snap',gain:0.7}],TEXTS:[{text:'FRAMECRAFT',x:160,y:380,w:720,h:120}],render(t){master.time(Math.max(0,Math.min(t,this.DUR)),false)}};window.FRAMECRAFT.render(0);</script></body></html>
