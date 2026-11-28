@@ -1,49 +1,22 @@
 {
   "name": "framecraft-engine",
-  "version": "2.1.0",
-  "description": "Universal Multi-Agent Code-Driven Motion Graphics, 2D/3D, Shader, VFX & Film Studio — 302 visual styles across 24 categories, 8 rendering engines, 14 AI agents, Live 60fps Demo Cinema, Style Blender, Procedural SFX Synth, and built-in MCP Server.",
+  "version": "2.2.0",
+  "description": "Universal Multi-Agent Code-Driven Motion Graphics, 2D/3D, Shader, VFX & Film Studio — 302 visual styles across 24 categories, every style with its own live 60fps demo film & offline MP4 renderer, 8 engines, 14 AI agents, Style Blender, Procedural SFX Synth, and built-in MCP Server.",
   "type": "module",
-  "bin": {
-    "framecraft": "./bin/framecraft.mjs"
-  },
-  "engines": {
-    "node": ">=18.0.0"
-  },
+  "bin": { "framecraft": "./bin/framecraft.mjs" },
+  "engines": { "node": ">=18.0.0" },
   "scripts": {
     "build:all": "node tools/build-all.mjs",
     "catalog:build": "node tools/build-catalog.mjs",
     "gallery:build": "node tools/build-gallery.mjs",
     "demo:render": "python3 tools/render-showreel.py",
+    "demo:render-style": "python3 tools/render-all-demos.py",
     "agent:install": "node tools/install-agent.mjs",
     "mcp:start": "node core/mcp/server.mjs",
     "doctor": "node bin/framecraft.mjs doctor",
     "list": "node bin/framecraft.mjs list",
     "test": "node --test tests/*.test.mjs"
   },
-  "keywords": [
-    "motion-graphics",
-    "video-generation",
-    "code-driven-film",
-    "remotion",
-    "threejs",
-    "glsl-shaders",
-    "gsap",
-    "svg-lottie",
-    "vfx",
-    "mcp-server",
-    "ai-agents",
-    "agent-skills",
-    "claude-code",
-    "gemini-cli",
-    "cursor",
-    "codex",
-    "windsurf",
-    "drive-mcp",
-    "framecraft"
-  ],
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/levinn68/framecraft-engine.git"
-  }
+  "repository": { "type": "git", "url": "https://github.com/levinn68/framecraft-engine.git" }
 }

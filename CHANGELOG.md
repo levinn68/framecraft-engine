@@ -1,11 +1,12 @@
 # Changelog
 
-## [2.1.0] - 2026-11-28
+## [2.2.0] - 2026-11-28
 ### Added
-- **Live 60fps Code-Driven Demo Cinema (`demos/cinema.html`)**: Interactive 6-style 18-second showreel player (`Swiss Kinetic Grid`, `Liquid Glass Keynote`, `Stickman Impact Dojo`, `GLSL Chromatic Nebula`, `Quantum Bloch Sphere`, `Nusantara Batik Motion`) with live Web Audio API 120 BPM synthesizer and **1-Click 60fps WebM Video Export**.
-- **Deterministic Offline MP4 Showreel Renderer (`tools/render-showreel.py`)**: Renders 18-second H.264 MP4 showreel with procedural 120 BPM audio mastered to `-14 LUFS` / `-1.0 dBTP` via FFmpeg (`npm run demo:render`).
-- **Improved `doctor` Diagnostics**: Fixed `ffmpeg -version` single-dash check and added Chromium detection.
+- **Every Single One of the 302 Styles Now Has a Live 60fps Demo Film (`tools/build-gallery.mjs` -> `docs/index.html`)**: 24 station-native procedural animation engines seeded per style slug with BPM-synced Web Audio synth and **1-Click 12s 60fps WebM Video Download** on every card.
+- **Per-Style & Batch 302-Style Offline MP4 Renderer (`tools/render-all-demos.py`)**: Render H.264 MP4 + `-14 LUFS` audio + `poster.jpg` for any single style (`--style <slug>`), any station (`--station <01-24>`), or all 302 styles (`--all`).
+
+## [2.1.0] - 2026-11-28
+- Added Live 60fps 6-Style Demo Cinema (`demos/cinema.html`) and offline showreel renderer (`tools/render-showreel.py`).
 
 ## [2.0.0] - 2026-11-28
-### Added
-- **302 Visual & Motion Styles across 24 Categories**, **8 Rendering Engines**, **14 AI Agent Adapters**, **Built-in Universal MCP Server**, **Style Blender**, **Procedural WAV SFX Synthesizer**, `readcheck.mjs`, `srt.mjs`, `mux.sh`, and **Interactive GitHub Pages Workbench (`docs/index.html`)**.
+- Expanded to 302 styles across 24 stations, 8 rendering engines, 14 AI agents, Built-in Universal MCP Server, Style Blender, and Procedural WAV SFX Synthesizer.
