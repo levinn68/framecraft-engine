@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FRAMECRAFT v2.1.0 — Live 60fps Code-Driven Demo Cinema</title>
+  <style>
+    :root { --bg:#07090f; --panel:#101522; --border:rgba(255,255,255,.1); --ink:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,sans-serif; background:radial-gradient(circle at 50% 0%,#121c38 0%,var(--bg) 55%); color:var(--ink); display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:24px 16px; }
+    .wrap { width:100%; max-width:1120px; }
+    .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+    .badge { font-size:12px; font-weight:700; padding:5px 12px; border-radius:999px; background:rgba(56,189,248,.14); color:var(--accent); border:1px solid rgba(56,189,248,.35); }
+    h1 { margin:6px 0 0; font-size:24px; letter-spacing:-.02em; }
+    .stage-box { position:relative; border-radius:16px; overflow:hidden; border:1px solid var(--border); box-shadow:0 24px 64px rgba(0,0,0,.55); background:#000; }
+    canvas { width:100%; height:auto; display:block; aspect-ratio:16/9; }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; padding:12px 14px; background:var(--panel); border:1px solid var(--border); border-radius:14px; }
+    button { background:#182135; color:var(--ink); border:1px solid var(--border); border-radius:10px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer; }
+    button:hover { border-color:var(--accent); color:var(--accent); }
+    button.primary { background:linear-gradient(135deg,#2563eb,#7c3aed); border-color:transparent; color:#fff; }
+    button.rec { background:#dc2626; border-color:transparent; color:#fff; }
+    input[type=range] { flex:1 1 220px; accent-color:var(--accent); }
+    .time { font-family:ui-monospace,monospace; font-size:12.5px; color:var(--muted); min-width:105px; text-align:right; }
+    .scenes { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-top:10px; }
+    .sc-btn { text-align:left; padding:10px 12px; background:var(--panel); border:1px solid var(--border); border-radius:12px; }
+    .sc-btn.active { border-color:var(--accent); background:rgba(56,189,248,.12); }
+    .sc-btn b { display:block; font-size:12.5px; }
+    .sc-btn span { font-size:11px; color:var(--muted); font-family:ui-monospace,monospace; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <span class="badge">FRAMECRAFT v2.1.0 · LIVE 60FPS CODE-DRIVEN DEMO CINEMA · ZERO VIDEO AI</span>
+        <h1>6-Style Deterministic Showreel Player</h1>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="audioBtn">Audio: OFF</button>
+        <button id="recBtn" class="primary">Record & Download 60fps WebM</button>
+      </div>
+    </div>
+    <div class="stage-box"><canvas id="stage" width="1280" height="720"></canvas></div>
+    <div class="bar">
+      <button id="playBtn" class="primary">Pause</button>
+      <input id="scrub" type="range" min="0" max="18" step="0.01" value="0" />
+      <span id="timeLabel" class="time">00.00s / 18.0s</span>
+    </div>
+    <div class="scenes" id="sceneBtns"></div>
+  </div>
+  <script>
+    const canvas = document.getElementById('stage'), ctx = canvas.getContext('2d'), W = 1280, H = 720, DUR = 18.0;
+    const SCENES = [
+      { id:0, start:0, name:'Swiss Kinetic Grid', slug:'swiss-kinetic-grid', eng:'CANVAS2D', acc:'#E30613' },
+      { id:1, start:3, name:'Liquid Glass Keynote', slug:'liquid-glass-keynote', eng:'REMOTION', acc:'#38BDF8' },
+      { id:2, start:6, name:'Stickman Impact Dojo', slug:'stickman-impact-dojo', eng:'REMOTION', acc:'#EF4444' },
+      { id:3, start:9, name:'GLSL Chromatic Nebula', slug:'glsl-chromatic-nebula', eng:'GLSL', acc:'#A855F7' },
+      { id:4, start:12, name:'Quantum Bloch Sphere', slug:'quantum-bloch-sphere', eng:'THREEJS', acc:'#38BDF8' },
+      { id:5, start:15, name:'Nusantara Batik Finale', slug:'nusantara-batik-motion', eng:'CANVAS2D', acc:'#D4A017' }
+    ];
+    const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+    const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+    const spring = (t, k=210, d=20) => { if (t <= 0) return 0; const w0 = Math.sqrt(k), z = d/(2*w0), wd = w0*Math.sqrt(Math.max(1e-6,1-z*z)); return 1 - Math.exp(-z*w0*t)*(Math.cos(wd*t)+(z*w0/wd)*Math.sin(wd*t)); };
+    function solveIK(rx, ry, tx, ty, l1, l2, bend=1) {
+      const dx=tx-rx, dy=ty-ry, dist=Math.max(0.01,Math.min(l1+l2-0.1,Math.hypot(dx,dy)));
+      const ang = Math.atan2(dy,dx) + bend*Math.acos(clamp((l1*l1+dist*dist-l2*l2)/(2*l1*dist),-1,1));
+      const mx=rx+Math.cos(ang)*l1, my=ry+Math.sin(ang)*l1, ea=Math.atan2(ty-my,tx-mx);
+      return { mx, my, ex: mx+Math.cos(ea)*l2, ey: my+Math.sin(ea)*l2 };
+    }
+    function drawHud(sc, t, dark=true) {
+      const fg=dark?'#F8FAFC':'#111', mu=dark?'#94A3B8':'#52525B', bg=dark?'#141B2D':'#FFF', label=sc.slug+' · '+sc.eng;
+      ctx.font='700 15px ui-monospace,monospace';
+      const pw=ctx.measureText(label).width+58;
+      ctx.fillStyle=bg; ctx.strokeStyle=sc.acc; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.roundRect(44,28,pw,36,18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle=sc.acc; ctx.beginPath(); ctx.arc(64,46,5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=fg; ctx.fillText(label,80,51);
+      ctx.fillStyle=mu; ctx.textAlign='right'; ctx.fillText('FRAMECRAFT v2.1  |  '+t.toFixed(2).padStart(5,'0')+'s / 18.0s',W-44,51); ctx.textAlign='left';
+      ctx.fillStyle=dark?'#283042':'#D2D0C8'; ctx.fillRect(44,H-24,W-88,5);
+      ctx.fillStyle=sc.acc; ctx.fillRect(44,H-24,(W-88)*(t/DUR),5);
+    }
+    function renderFrame(t) {
+      t = clamp(t, 0, DUR); const idx = Math.min(5, Math.floor(t/3.0)), tl = t - idx*3.0, sc = SCENES[idx];
+      if (idx === 0) {
+        ctx.fillStyle='#EAE9E5'; ctx.fillRect(0,0,W,H); ctx.strokeStyle='#D6D4CE'; ctx.lineWidth=1;
+        for(let i=0;i<=12;i++){const x=64+i*(W-128)/12; ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+        for(let j=0;j<=7;j++){const y=64+j*(H-128)/7; ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+        const p1=easeOut(tl/0.65), p2=easeOut((tl-0.4)/0.55);
+        ctx.fillStyle='#FFF'; ctx.fillRect(640+(1-p1)*480,96,W-704,H-160);
+        ctx.fillStyle='#E30613'; ctx.fillRect(680,136,260*p2,185);
+        [460,330,410].forEach((bw,i)=>{const bp=easeOut((tl-0.75-i*0.2)/0.35); ctx.fillStyle='#111'; ctx.fillRect(680,350+i*62,bw*bp,42);});
+        ctx.fillStyle='#111'; ctx.font='800 116px Inter,sans-serif'; ctx.fillText('01',64,210+(1-p1)*60);
+        ctx.font='800 62px Inter,sans-serif'; ctx.fillText('SWISS KINETIC',64,326);
+        ctx.fillStyle='#E30613'; ctx.fillText('GRID SYSTEM',64,396);
+        ctx.fillStyle='#444'; ctx.font='500 24px Inter,sans-serif'; ctx.fillText('12-column grid · Zero bounce · Beat-locked',64,468);
+        drawHud(sc,t,false);
+      } else if (idx === 1) {
+        const g=ctx.createRadialGradient(W*0.58+Math.sin(tl*2)*90,H*0.35,30,W*0.5,H*0.5,760); g.addColorStop(0,'#1B3B73'); g.addColorStop(1,'#07090F');
+        ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+        [[64,142,556,256,'302','VISUAL & MOTION STYLES','#38BDF8'],[650,142,566,256,'14+','UNIVERSAL AI AGENTS + MCP','#A855F7'],[64,424,1152,208,'LIQUID GLASS KEYNOTE','Critically damped springs · Specular bevels · 60fps Remotion','#22D3EE']].forEach(([x,y,w,h,ti,su,ac],i)=>{
+          const dy=(1-spring(Math.max(0,tl-i*0.16)))*110;
+          ctx.fillStyle='rgba(20,28,46,0.82)'; ctx.strokeStyle=ac; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(x,y+dy,w,h,22); ctx.fill(); ctx.stroke();
+          ctx.fillStyle='#F8FAFC';
+          if(i<2){ctx.font='800 108px Inter,sans-serif'; const n=Math.round((i===0?302:14)*easeOut(tl)); ctx.fillText(i===0?String(n):n+'+',x+34,y+dy+146); ctx.fillStyle=ac; ctx.font='700 18px ui-monospace,monospace'; ctx.fillText(su,x+34,y+dy+198);}
+          else{ctx.font='800 58px Inter,sans-serif'; ctx.fillText(ti,x+34,y+dy+104); ctx.fillStyle='#94A3B8'; ctx.font='500 24px Inter,sans-serif'; ctx.fillText(su,x+34,y+dy+154);}
+        });
+        drawHud(sc,t,true);
+      } else if (idx === 2) {
+        const hitT=1.35, hitStop=tl>=hitT&&tl<=hitT+0.12, flash=tl>=hitT&&tl<=hitT+0.06, ts=hitStop?hitT:(tl>hitT+0.12?tl-0.12:tl);
+        const sx=(tl>=hitT&&tl<hitT+0.4)?Math.sin(tl*95)*16*Math.exp(-9*(tl-hitT)):0, sy=(tl>=hitT&&tl<hitT+0.4)?Math.cos(tl*110)*12*Math.exp(-9*(tl-hitT)):0;
+        ctx.fillStyle=flash?'#F5F5F5':'#0E0E12'; ctx.fillRect(0,0,W,H); const fy=540+sy;
+        ctx.fillStyle=flash?'#111':'#181824'; ctx.fillRect(0,fy,W,H-fy); ctx.fillStyle='#EF4444'; ctx.fillRect(0,fy,W,4);
+        const dash=easeOut(clamp(ts/1.35)), kb=easeOut(clamp((ts-1.35)/0.8));
+        const ds=(hip,sh,hd,lh,rh,lf,rf,col,acc)=>{ctx.strokeStyle=col;ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hip[0],hip[1]);ctx.lineTo(sh[0],sh[1]);ctx.stroke();[[sh,lh,56,54,-1],[sh,rh,56,54,1],[hip,lf,66,64,1],[hip,rf,66,64,-1]].forEach(([r,tg,l1,l2,b])=>{const ik=solveIK(r[0],r[1],tg[0],tg[1],l1,l2,b);ctx.beginPath();ctx.moveTo(r[0],r[1]);ctx.lineTo(ik.mx,ik.my);ctx.lineTo(ik.ex,ik.ey);ctx.stroke();});ctx.fillStyle=col;ctx.beginPath();ctx.arc(hd[0],hd[1],22,0,Math.PI*2);ctx.fill();ctx.strokeStyle=acc;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(hd[0]-22,hd[1]-2);ctx.lineTo(hd[0]+22,hd[1]-2);ctx.stroke();};
+        const ax=260+dash*320+sx, ay=fy-120-Math.sin(dash*Math.PI)*90, bx=760+kb*240+sx, by=fy-118-Math.sin(kb*Math.PI)*55, col=flash?'#111':'#FFF';
+        ds([ax,ay],[ax+26,ay-82],[ax+38,ay-118],[ax-35,ay-55],[ax+120,ay-92],[ax-44,fy-6],[ax+48,ay+65],col,'#EF4444');
+        ds([bx,by],[bx-22+kb*45,by-80],[bx-28+kb*60,by-116],[bx-78,by-75],[bx+42,by-40],[bx-42,fy-6],[bx+48,fy-6],col,'#38BDF8');
+        if(tl>=hitT-0.12){const rad=30+clamp((tl-hitT+0.12)/0.45)*240,a=1-clamp((tl-hitT)/0.55);ctx.strokeStyle=`rgba(239,68,68,${a})`;ctx.lineWidth=14;ctx.beginPath();ctx.arc(640+sx,380+sy,rad,-2.5,0.8);ctx.stroke();}
+        ctx.fillStyle='#F8FAFC'; ctx.font='700 26px Inter,sans-serif'; ctx.fillText('STICKMAN IMPACT DOJO · 2-BONE IK + 3-FRAME HIT-STOP',64,608);
+        drawHud(sc,t,!flash);
+      } else if (idx === 3) {
+        ctx.fillStyle='#05060D'; ctx.fillRect(0,0,W,H);
+        for(let k=0;k<6;k++){const cx=W*0.5+Math.cos(tl*1.2+k*1.1)*240,cy=H*0.5+Math.sin(tl*1.5+k*1.3)*150,gr=ctx.createRadialGradient(cx,cy,10,cx,cy,340);gr.addColorStop(0,k%2===0?'rgba(168,85,247,0.55)':'rgba(56,189,248,0.48)');gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);}
+        ctx.fillStyle='#FFF'; ctx.font='800 64px Inter,sans-serif'; ctx.fillText('GLSL CHROMATIC NEBULA',64,H-118);
+        ctx.fillStyle='#D8B4FE'; ctx.font='500 24px Inter,sans-serif'; ctx.fillText('WebGL2 Fragment Shaders · Domain-Warped FBM · Audio-Reactive Uniforms',64,H-74);
+        drawHud(sc,t,true);
+      } else if (idx === 4) {
+        ctx.fillStyle='#050816'; ctx.fillRect(0,0,W,H);
+        const cx=420,cy=375,R=205,theta=0.4+1.15*(0.5+0.5*Math.sin(tl*2.1)),phi=tl*2.0;
+        ctx.strokeStyle='#38BDF8'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+        [-60,-30,0,30,60].forEach(lat=>{const rr=R*Math.cos(lat*Math.PI/180),yy=cy-R*Math.sin(lat*Math.PI/180)*0.85;ctx.strokeStyle=lat===0?'rgba(56,189,248,0.85)':'rgba(56,189,248,0.3)';ctx.beginPath();ctx.ellipse(cx,yy,rr,rr*0.32,0,0,Math.PI*2);ctx.stroke();});
+        const vx=cx+R*Math.sin(theta)*Math.cos(phi),vy=cy-R*Math.cos(theta)*0.85;
+        ctx.strokeStyle='#FACC15'; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(vx,vy); ctx.stroke();
+        ctx.fillStyle='#FACC15'; ctx.beginPath(); ctx.arc(vx,vy,10,0,Math.PI*2); ctx.fill();
+        const p0=Math.cos(theta/2)**2,p1=Math.sin(theta/2)**2;
+        ctx.fillStyle='#F8FAFC'; ctx.font='800 58px Inter,sans-serif'; ctx.fillText('QUANTUM BLOCH',700,230);
+        ctx.fillStyle='#38BDF8'; ctx.fillText('SPHERE 3D',700,298);
+        ctx.font='700 20px ui-monospace,monospace';
+        ctx.fillText(`P(|0>) = ${(p0*100).toFixed(1)}%`,700,376); ctx.fillRect(700,392,460*p0,24);
+        ctx.fillStyle='#F43F5E'; ctx.fillText(`P(|1>) = ${(p1*100).toFixed(1)}%`,700,460); ctx.fillRect(700,476,460*p1,24);
+        drawHud(sc,t,true);
+      } else {
+        ctx.fillStyle='#1E1510'; ctx.fillRect(0,0,W,H); const unf=easeOut(clamp(tl/1.1));
+        for(let gx=0;gx<=W;gx+=96) for(let gy=0;gy<=H;gy+=96){const lp=clamp((unf-Math.hypot(gx-W/2,gy-H/2)/760*0.45)*2.2);if(lp<=0)continue;const r=36*lp;ctx.strokeStyle=`rgba(212,160,23,${0.45*lp})`;ctx.lineWidth=2;for(let k=0;k<4;k++){const a=tl*0.4+k*Math.PI/2;ctx.beginPath();ctx.arc(gx+Math.cos(a)*r*0.6,gy+Math.sin(a)*r*0.6,r*0.45,0,Math.PI*2);ctx.stroke();}}
+        const dy=(1-spring(Math.max(0,tl-0.45)))*75;
+        ctx.fillStyle='rgba(22,15,11,0.92)'; ctx.strokeStyle='#D4A017'; ctx.lineWidth=3; ctx.beginPath(); ctx.roundRect(220,225+dy,840,265,24); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#F5E6CA'; ctx.font='800 66px Inter,sans-serif'; ctx.fillText('FRAMECRAFT v2.1',284,326+dy);
+        ctx.fillStyle='#D4A017'; ctx.font='600 25px Inter,sans-serif'; ctx.fillText('302 Styles · 24 Stations · 8 Engines · 14 AI Agents',284,384+dy);
+        ctx.fillStyle='#B4A082'; ctx.font='500 20px ui-monospace,monospace'; ctx.fillText('github.com/levinn68/framecraft-engine  ·  100% MIT',284,434+dy);
+        drawHud(sc,t,true);
+      }
+      document.querySelectorAll('.sc-btn').forEach((el,i)=>el.classList.toggle('active',i===idx));
+    }
+    const scWrap=document.getElementById('sceneBtns');
+    SCENES.forEach(s=>{const b=document.createElement('button');b.className='sc-btn';b.innerHTML=`<b>${s.id+1}. ${s.name}</b><span>${s.eng} · ${s.start}s</span>`;b.onclick=()=>{curT=s.start;renderFrame(curT)};scWrap.appendChild(b)});
+    let audioCtx=null,audioOn=false,lastBeat=-1;
+    function triggerBeat(beat){if(!audioOn||!audioCtx)return;const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),g=audioCtx.createGain(),notes=[110,130.81,146.83,164.81,196,220];osc.type='triangle';osc.frequency.setValueAtTime(notes[Math.floor(beat/6)%6]*(beat%2===0?2:1.5),now);g.gain.setValueAtTime(0.14,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.28);osc.connect(g);g.connect(audioCtx.destination);osc.start(now);osc.stop(now+0.3);}
+    document.getElementById('audioBtn').onclick=e=>{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioOn=!audioOn;if(audioOn&&audioCtx.state==='suspended')audioCtx.resume();e.target.textContent='Audio: '+(audioOn?'ON':'OFF');};
+    document.getElementById('recBtn').onclick=e=>{const btn=e.target,chunks=[],mr=new MediaRecorder(canvas.captureStream(60),{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});mr.ondataavailable=ev=>{if(ev.data.size)chunks.push(ev.data)};mr.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.download='framecraft-v2.1-showreel-60fps.webm';a.click();btn.className='primary';btn.textContent='Record & Download 60fps WebM';};curT=0;playing=true;btn.className='rec';btn.textContent='Recording 18s...';mr.start();setTimeout(()=>{if(mr.state==='recording')mr.stop()},18200);};
+    let playing=true,curT=0,lastTs=performance.now();
+    const scrub=document.getElementById('scrub'),timeLabel=document.getElementById('timeLabel'),playBtn=document.getElementById('playBtn');
+    playBtn.onclick=()=>{playing=!playing;playBtn.textContent=playing?'Pause':'Play';};
+    scrub.oninput=()=>{curT=Number(scrub.value);renderFrame(curT);};
+    window.FRAMECRAFT={VERSION:'2.1.0',DUR,FPS:60,WIDTH:W,HEIGHT:H,READY:true,EV:[],TEXTS:[],render:renderFrame};
+    function loop(now){const dt=(now-lastTs)/1000;lastTs=now;if(playing){curT=(curT+dt)%DUR;const beat=Math.floor(curT*2);if(beat!==lastBeat){lastBeat=beat;triggerBeat(beat);}}scrub.value=curT.toFixed(2);timeLabel.textContent=curT.toFixed(2).padStart(5,'0')+'s / 18.0s';renderFrame(curT);requestAnimationFrame(loop);}
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
