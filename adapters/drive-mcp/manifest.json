@@ -1,0 +1,16 @@
+{
+  "schema": "drive-mcp-skill/v2",
+  "slug": "framecraft-engine",
+  "name": "FRAMECRAFT Engine",
+  "version": "2.0.0",
+  "license": "MIT",
+  "description": "Universal Multi-Agent Code-Driven Motion Graphics, 2D/3D, Shader, VFX & Film Studio — 302 styles across 24 categories, 8 rendering engines, 14 AI agents, Style Blender, Procedural SFX Synth, and built-in MCP Server.",
+  "skillPath": "plugin/skills/framecraft-engine/SKILL.md",
+  "entrypoint": "AGENTS.md",
+  "mcpServer": { "command": "node", "args": ["core/mcp/server.mjs"] },
+  "companionRepo": "motionforge-prompts",
+  "supportedAgents": ["claude","gemini","codex","cursor","windsurf","copilot","cline","roocode","opencode","aider","continue","trae","kiro","drive-mcp"],
+  "engines": ["canvas2d","remotion","threejs","glsl","gsap","ffmpeg","svg-lottie","p5-generative"],
+  "styleCount": 302,
+  "categoryCount": 24
+}

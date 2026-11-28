@@ -1,0 +1,3 @@
+# FRAMECRAFT Engine v2.0.0 Rules for Windsurf
+- Follow `AGENTS.md`, `DIRECTOR.md`, and `TECHNIQUE.md` across all 302 styles.
+- Scaffold via `node bin/framecraft.mjs init <project> --style <slug>` and verify via `node bin/framecraft.mjs verify <project>`.

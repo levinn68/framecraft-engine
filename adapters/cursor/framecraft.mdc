@@ -1,0 +1,10 @@
+---
+description: FRAMECRAFT v2.0.0 universal code-driven motion graphics, 2D/3D, shader, VFX, Remotion, Three.js, and GSAP studio rules (302 styles).
+globs: ["**/*.tsx", "**/*.ts", "**/*.html", "**/*.glsl", "**/*.mjs", "**/TREATMENT.md"]
+alwaysApply: false
+---
+# FRAMECRAFT Engine Rules for Cursor
+1. Follow `AGENTS.md`, `DIRECTOR.md`, and `TECHNIQUE.md`.
+2. Expose `window.FRAMECRAFT = { DUR, FPS, WIDTH, HEIGHT, READY, EV, TEXTS, render(t) }`.
+3. Never use `Math.random()` or `Date.now()`; use `mulberry32` and `springEval`.
+4. Verify builds with `node bin/framecraft.mjs verify <project>`.
